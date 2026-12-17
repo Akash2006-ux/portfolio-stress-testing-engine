@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Portfolio Stress Testing & Risk Attribution Engine</title>
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #f8f9fb;
+    --surface: #ffffff;
+    --border: #e5e7eb;
+    --text-primary: #111827;
+    --text-secondary: #6b7280;
+    --accent: #111827;
+    --danger: #dc2626;
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.04);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.07);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 28px 32px;
+    background-color: var(--bg);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2.serif, .page-title {
+    font-family: 'Newsreader', Georgia, serif;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    margin: 0 0 18px 0;
+  }
+
+  h1 {
+    font-size: 2.2rem;
+  }
+
+  h3 {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0 0 12px 0;
+  }
+
+  /* Controls & Inputs */
+  input, select {
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  input:focus, select:focus {
+    border-color: #9ca3af;
+    box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.06);
+  }
+
+  button {
+    background: var(--accent);
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 9px 18px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+
+  button:hover {
+    opacity: 0.88;
+  }
+
+  a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 0.875rem;
+  }
+
+  a:hover {
+    color: var(--text-primary);
+    text-decoration: underline;
+  }
+
+  /* Cards & Layout */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 16px;
+  }
+
+  .card:hover {
+    box-shadow: var(--shadow-md);
+  }
+
+  .card > div:first-child {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+
+  .card h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .grid > div,
+  .chart-box {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .chart-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+
+  th {
+    text-align: left;
+    color: var(--text-secondary);
+    font-weight: 500;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 12px 8px;
+    border-bottom: 1px solid #f3f4f6;
+    color: var(--text-primary);
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+</style>
+</head>
+<body>
+  <h1>Portfolio Stress Testing &amp; Risk Attribution Engine</h1>
+
+  <form method="POST" enctype="multipart/form-data" class="row">
+    <input type="text" name="custom_tickers" placeholder="Any tickers: AAPL, QQQ, GLD" value="{{ custom_tickers or '' }}" style="min-width:220px;" />
+    <input type="text" name="custom_shocks" placeholder="Shocks: QQQ:-20, GLD:5" value="{{ custom_shocks or '' }}" style="min-width:190px;" />
+    <input type="file" name="portfolio_file" accept=".csv" />
+    <select name="scenario">
+      {% for key, sc in scenarios.items() %}
+        <option value="{{ key }}" {% if result and result.scenario_key == key %}selected{% endif %}>{{ sc.label }}</option>
+      {% endfor %}
+    </select>
+    <select name="period">
+      {% for p in ["6mo", "1y", "2y", "5y"] %}
+        <option value="{{ p }}" {% if result and result.period == p %}selected{% endif %}>{{ p }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Run Simulation</button>
+    {% if result %}
+      <a href="/export/stress-report.csv?tickers={{ result.tickers_param }}&period={{ result.period }}&scenario={{ result.scenario_key }}" style="color:#38bdf8; align-self:center;">Download CSV</a>
+    {% endif %}
+  </form>
+
+  {% if error_msg %}
+    <div class="card" style="border-left: 4px solid #ef4444;">Error: {{ error_msg }}</div>
+  {% endif %}
+
+  {% if result %}
+    <div class="cards">
+      <div class="card"><div>Portfolio Value</div><h2>${{ "{:,.2f}".format(result.portfolio_value) }}</h2></div>
+      <div class="card"><div>Estimated Loss</div><h2 style="color:#f87171;">${{ "{:,.2f}".format(result.stress_loss_dollars) }}</h2></div>
+      <div class="card"><div>Annualized Volatility</div><h2>{{ result.annualized_volatility_pct }}%</h2></div>
+      <div class="card"><div>95% VaR / CVaR</div><h2>{{ result.var_95_pct }}% / {{ result.cvar_95_pct }}%</h2></div>
+      <div class="card"><div>Max Drawdown</div><h2>{{ result.max_drawdown_pct }}%</h2></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Vulnerability Explanation</h3>
+        <ul>{% for line in result.explanations %}<li>{{ line }}</li>{% endfor %}</ul>
+      </div>
+      <div class="card">
+        <h3>Concentration &amp; Risk Flags</h3>
+        {% if result.risk_flags %}
+          {% for f in result.risk_flags %}
+            <div class="flag"><strong>{{ f.ticker }}</strong>: {{ ", ".join(f.reasons) }}</div>
+          {% endfor %}
+        {% else %}
+          <div>No single holding exceeds concentration thresholds.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="chart-box" id="stress-chart"></div>
+      <div class="chart-box" id="vol-chart"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px;">
+      <h3>What-If Trim / Hedge Preview</h3>
+      <div class="row">
+        <select id="trim-ticker">
+          {% for t in result.tickers %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+        </select>
+        <input type="number" id="trim-pct" value="25" min="5" max="100" step="5" placeholder="Trim %" />
+        <input type="text" id="hedge-ticker" value="" placeholder="Hedge ticker (or blank for CASH)" />
+        <button type="button" onclick="runPreview()">Simulate Rebalance</button>
+      </div>
+      <div id="preview-output"></div>
+    </div>
+
+    <div class="card">
+      <h3>Holding Stress Breakdown</h3>
+      <table>
+        <thead>
+          <tr><th>Ticker</th><th>Sector / Type</th><th>Weight %</th><th>Shock %</th><th>Dollar Impact</th><th>Loss Share %</th></tr>
+        </thead>
+        <tbody>
+          {% for row in result.stress_holdings %}
+            <tr>
+              <td>{{ row.ticker }}</td>
+              <td>{{ row.sector }}</td>
+              <td>{{ "{:.2f}".format(row.weight_pct) }}%</td>
+              <td>{{ "{:+.2f}".format(row.asset_shock_pct) }}%</td>
+              <td>${{ "{:+,.2f}".format(row.dollar_impact) }}</td>
+              <td>{{ "{:.1f}".format(row.loss_share_pct) }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <script>
+     {% if result and result.stress_chart_json %}
+        Plotly.newPlot(
+          "stress-chart",
+          JSON.parse({{ result.stress_chart_json | tojson }}),
+          { responsive: true }
+        );
+        Plotly.newPlot(
+          "vol-chart",
+          JSON.parse({{ result.vol_chart_json | tojson }}),
+          { responsive: true }
+        );
+      {% endif %}
+
+      async function runPreview() {
+        const res = await fetch("/api/rebalance-preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            weights: {{ result.weights_map | tojson }},
+            portfolio_value: {{ result.portfolio_value }},
+            sectors: {{ result.sectors | tojson }},
+            scenario: {{ result.scenario_key | tojson }},
+            custom_ticker_shocks: {{ result.custom_shocks_map | tojson }},
+            trim_ticker: document.getElementById("trim-ticker").value,
+            trim_pct: Number(document.getElementById("trim-pct").value),
+            hedge_ticker: document.getElementById("hedge-ticker").value || null
+          })
+        });
+        const data = await res.json();
+        const el = document.getElementById("preview-output");
+        if (data.error) {
+          el.innerHTML = `<span style="color:#f87171;">${data.error}</span>`;
+          return;
+        }
+        el.innerHTML = `Trimmed <strong>${data.trim_ticker}</strong> by ${data.trim_pct}% (${data.reallocated_weight_pct}% of portfolio) into <strong>${data.hedge_ticker}</strong>: Baseline loss <strong>$${data.baseline_loss_dollars.toLocaleString()}</strong> → Adjusted loss <strong>$${data.adjusted_loss_dollars.toLocaleString()}</strong> (change: <strong>$${data.loss_change_dollars.toLocaleString()}</strong>).`;
+      }
+    </script>
+  {% endif %}
+</body>
+</html>

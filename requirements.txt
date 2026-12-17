@@ -1,0 +1,9 @@
+requirements
+
+flask
+gunicorn
+yfinance
+pandas
+numpy
+plotly
+pytest

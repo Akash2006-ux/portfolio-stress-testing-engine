@@ -1,5 +1,3 @@
-requirements
-
 flask
 gunicorn
 yfinance

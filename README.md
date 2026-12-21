@@ -24,3 +24,6 @@ A Flask and Plotly web application for portfolio stress testing, historical tail
 1. Install dependencies:
    ```bash
    pip install flask yfinance pandas numpy plotly pytest
+
+2. Current URL deployed through Render:
+   https://portfolio-stress-testing-engine.onrender.com/
